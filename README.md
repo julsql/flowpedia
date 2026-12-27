@@ -4,7 +4,8 @@ A social-style feed of Wikipedia articles — scroll, like, share and bounce fro
 topic to topic, with familiar Instagram/TikTok interaction patterns and a
 recommendation algorithm driven by reading signals.
 
-> Code is in English; the app UI is bilingual (en/fr), switchable in the profile.
+> Code is in English; the app UI is available in 14 languages (de, el, en, es, fr,
+> it, ja, ko, nl, pl, pt, ru, tr, zh), switchable in the profile.
 > Visual source of truth: [`design/README.md`](./design/README.md) (Direction A).
 
 ## Screenshots
@@ -21,7 +22,8 @@ recommendation algorithm driven by reading signals.
 - **Mobile** — React Native + Expo (universal: iOS / Android / web), expo-router, FlashList.
 - **API** — NestJS (Node/TypeScript), Wikipedia REST proxy + cache.
 - **Shared** — `@flowpedia/shared`: DTO types + design tokens.
-- **Infra** — Docker Compose (Postgres + Redis) for the next steps.
+- **Data** — Postgres (accounts, social graph, signals) and Redis (cache), run
+  locally with Docker Compose; socket.io for real-time updates.
 
 ## Monorepo layout
 
@@ -34,17 +36,45 @@ packages/
 design/     # design handoff (Direction A)
 ```
 
+## Prerequisites
+
+- Node.js 26+
+- pnpm 12.16.1 (the version pinned in `package.json`)
+- Docker with Docker Compose (optional, for Postgres and Redis)
+- For Android: `adb`, plus the Android SDK for native builds
+- No external API key is needed
+
 ## Getting started
 
 ```bash
 pnpm install
 cp .env.example .env                     # single root .env; set a valid WIKIPEDIA_USER_AGENT
-pnpm infra:up                            # optional: Postgres + Redis (later steps)
+pnpm infra:up                            # optional: Postgres + Redis (needed for accounts)
 
 pnpm api                                 # API on http://localhost:3000/api
 ```
 
-Always start the API first — the app reads its feed from it.
+Always start the API first — the app reads its feed from it. Swagger UI is served
+on http://localhost:3000/docs and the health check on http://localhost:3000/health.
+
+## Configuration
+
+All settings live in the single root `.env`; [`.env.example`](./.env.example)
+documents each of them.
+
+| Variable | Description |
+|----------|-------------|
+| `WIKIPEDIA_USER_AGENT`, `WIKIPEDIA_LANG` | Required User-Agent for Wikimedia; default content language. |
+| `ARTICLE_CACHE_TTL` | Article cache lifetime in seconds. |
+| `PORT` | API port (default 3000). |
+| `DATABASE_URL`, `POSTGRES_*` | Postgres connection. |
+| `REDIS_URL` | Redis cache (in-memory fallback if unreachable). |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Account tokens. Use a long random secret in production. |
+| `APP_URL` | Web origin used in emailed links. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP; without credentials, links are logged to the console. |
+| `EXPO_PUBLIC_API_URL` | API URL used by the app, including `/api`. |
+| `WEB_PORT`, `API_PORT` | Host ports in production. |
+| `RECO_EMBEDDINGS` | `1` enables embedding-based ranking (off by default, needs `@huggingface/transformers` and a database). |
 
 ### Run on web
 
@@ -53,13 +83,15 @@ pnpm mobile        # then press "w", or directly:
 pnpm mobile:web    # opens http://localhost:8081 in the browser
 ```
 
-The web build talks to `http://localhost:3000/api` out of the box (same machine).
+`.env.example` sets `EXPO_PUBLIC_API_URL` to the production API. To use your local
+API, run the app with `EXPO_PUBLIC_API_URL=http://localhost:3000/api` (also the
+default when the variable is unset).
 
 ### Run on a USB-connected Android phone
 
 1. On the phone: enable **Developer options → USB debugging**, plug it in, and
    accept the "Allow USB debugging" prompt.
-2. Install **Expo Go** from the Play Store (no native build needed for now).
+2. Install **Expo Go** from the Play Store (no native build needed this way).
 3. Make the phone reach the local API through the USB cable:
 
    ```bash
@@ -70,12 +102,12 @@ The web build talks to `http://localhost:3000/api` out of the box (same machine)
 4. Start the app and open it on the device:
 
    ```bash
-   pnpm mobile        # then press "a"
-   # or:
+   pnpm mobile        # then press "a" (Expo Go)
+   # or, to compile and install a native build (needs the Android SDK):
    pnpm mobile:android
    ```
 
-With `adb reverse`, the default `EXPO_PUBLIC_API_URL` (`localhost:3000`) works as-is.
+With `adb reverse`, the default API URL (`http://localhost:3000/api`) works as-is.
 
 ### Run over Wi-Fi (no cable)
 
@@ -84,13 +116,13 @@ network. On start it prints the LAN URL to use, e.g.:
 
 ```
 Flowpedia API → http://localhost:3000/api
-            LAN → http://192.168.1.20:3000/api  (set EXPO_PUBLIC_API_URL to this on your phone)
+            LAN → http://<lan-ip>:3000/api  (set EXPO_PUBLIC_API_URL to this on your phone)
 ```
 
 Point the app at that address (skip `adb reverse`):
 
 ```bash
-EXPO_PUBLIC_API_URL=http://192.168.1.20:3000/api pnpm mobile
+EXPO_PUBLIC_API_URL=http://<lan-ip>:3000/api pnpm mobile
 ```
 
 Then scan the QR with Expo Go (phone + Mac on the same Wi-Fi). If the phone
@@ -124,6 +156,7 @@ confirm), and make sure the network isn't "client isolation"/guest mode.
   top of Home (Instagram-style), grouped by author.
 - **Send pages:** send an article straight to another account's **inbox**, with an
   optional note (from the share sheet → "Send to an account").
+- **Messages:** conversations between accounts, with an inbox and unread count.
 - **Notifications:** in-app center + **unread badge** (bell on Home), with native
   **push** (Expo) for follow requests, accepted requests, new followers and
   received pages. In-app text is localized; push is best-effort (needs an EAS
@@ -169,12 +202,15 @@ After clearing once, `pnpm mobile` works normally again.
 ## Tests
 
 ```bash
-pnpm test
+pnpm test                                    # API (Vitest) and mobile (node:test)
+pnpm --filter @flowpedia/api test -- parse-article.spec.ts   # a single API test file
 ```
 
 ## Deployment
 
-The app runs on **k3s**. CI does one thing: build and publish the images.
+The app runs on **k3s**. `.github/workflows/ci.yml` typechecks the shared package
+and the API and runs the tests on pull requests and `main`; `docker.yml` builds and
+publishes the images.
 
 - **CI** — `.github/workflows/docker.yml` runs on every push to `main` (or
   manually). It builds two images and pushes them to **GHCR**:
