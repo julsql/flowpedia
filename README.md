@@ -27,14 +27,12 @@ recommendation algorithm driven by reading signals.
 
 ## Monorepo layout
 
-```
-apps/
-  mobile/   # Expo app
-  api/      # NestJS API
-packages/
-  shared/   # shared types + design tokens
-design/     # design handoff (Direction A)
-```
+| Path | Role |
+| --- | --- |
+| [`apps/mobile/`](apps/mobile/README.md) | Expo app (iOS, Android, web) |
+| [`apps/api/`](apps/api/README.md) | NestJS API |
+| [`packages/shared/`](packages/shared/README.md) | Shared types and design tokens |
+| [`design/`](design/README.md) | Design handoff (Direction A) |
 
 ## Prerequisites
 
