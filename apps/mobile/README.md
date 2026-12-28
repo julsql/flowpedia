@@ -35,6 +35,8 @@ USB Android phone: `adb reverse tcp:3000 tcp:3000`. Over Wi-Fi:
 `EXPO_PUBLIC_API_URL=http://<lan-ip>:3000/api pnpm mobile` (allow Node in the firewall). On "Unable to
 resolve" errors, run `pnpm mobile:clear`.
 
+Step by step and troubleshooting: [running on a phone](../../docs/running-on-a-device.md).
+
 ## Configuration
 
 | Variable | Default | Role |

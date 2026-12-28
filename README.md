@@ -17,6 +17,8 @@ languages; visual source of truth: [`design/README.md`](design/README.md).
 - Follows, 24h stories, messages, sending articles, notifications
 - Liked and saved articles, light/dark themes
 
+How feeds, accounts and social features behave: [docs/features.md](docs/features.md).
+
 ## Components
 
 - [`apps/mobile`](apps/mobile/README.md) — Expo app
@@ -77,3 +79,5 @@ pnpm test
 A push to `main` publishes the API and web images to GHCR and **redeploys production** on k3s
 (manifests in [`k3s-manifests`](https://github.com/julsql/k3s-manifests)). `EXPO_PUBLIC_API_URL` is
 baked into the web image at build time. Article content is **CC BY-SA**: keep the source link visible.
+
+Details: [docs/deployment.md](docs/deployment.md).
