@@ -1,17 +1,28 @@
 # @flowpedia/shared
 
-DTO types, topics and design tokens shared by the [API](../../apps/api/README.md) and the
-[app](../../apps/mobile/README.md). It is consumed from its TypeScript sources: there is nothing to
-run on its own.
+TypeScript package shared by the [API](../../apps/api/README.md) and the
+[app](../../apps/mobile/README.md) of [Flowpedia](../../README.md).
 
-## Prerequisites
+## Features
 
-Node.js 26+ and pnpm 12.16.1; run `pnpm install` from the repository root.
+- DTO types, topics and design tokens
 
-## Check
+## Getting started
+
+### Prerequisites
+
+Node.js 26+ and pnpm 12.16.1.
+
+### Installation
+
+From the repository root:
 
 ```bash
-pnpm build:shared   # TypeScript compilation
+pnpm install
 ```
 
-The package has no tests yet.
+It is consumed from its TypeScript sources: there is nothing to run.
+
+## Tests
+
+No tests yet; `pnpm build:shared` type-checks it.

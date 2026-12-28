@@ -1,27 +1,45 @@
 # Flowpedia app
 
-Universal Expo / React Native app of [Flowpedia](../../README.md) (iOS, Android, web), using
-expo-router. It reads its content from the [API](../api/README.md): start it first.
+Expo / React Native app of [Flowpedia](../../README.md) for iOS, Android and the web. It reads its
+content from the [API](../api/README.md): start it first.
 
-## Prerequisites
+## Features
 
-- Node.js 26+ and pnpm 12.16.1
-- For native builds: the Android SDK and `adb`, or macOS with Xcode for iOS
+- Feeds, article reader, social features and profile (see the [root README](../../README.md#features))
 
-## Run
+## Getting started
 
-From the repository root, after `pnpm install`:
+### Prerequisites
+
+Node.js 26+ and pnpm 12.16.1. For native builds: the Android SDK and `adb`, or macOS with Xcode.
+
+### Installation
+
+From the repository root:
+
+```bash
+pnpm install
+```
+
+### Run
 
 ```bash
 pnpm mobile           # Expo dev server
-pnpm mobile:web       # web, http://localhost:8081
+pnpm mobile:web       # http://localhost:8081
 pnpm mobile:android   # native Android build
-pnpm --filter @flowpedia/mobile ios       # native iOS build
-pnpm --filter @flowpedia/mobile build:web # static web build in dist/
+pnpm --filter @flowpedia/mobile ios         # native iOS build
+pnpm --filter @flowpedia/mobile build:web   # static web build in dist/
 ```
 
-The API URL comes from `EXPO_PUBLIC_API_URL` (default `http://localhost:3000/api`). Phone setup (USB
-or Wi-Fi) and troubleshooting are in the [root README](../../README.md#run-on-a-usb-connected-android-phone).
+USB Android phone: `adb reverse tcp:3000 tcp:3000`. Over Wi-Fi:
+`EXPO_PUBLIC_API_URL=http://<lan-ip>:3000/api pnpm mobile` (allow Node in the firewall). On "Unable to
+resolve" errors, run `pnpm mobile:clear`.
+
+## Configuration
+
+| Variable | Default | Role |
+| --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | `http://localhost:3000/api` | API URL, baked in at build time |
 
 ## Tests
 
